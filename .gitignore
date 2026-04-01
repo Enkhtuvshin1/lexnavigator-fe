@@ -32,3 +32,10 @@ __pycache__
 # Environment
 .env
 .env.local
+
+# Bun
+bun.lock
+bun.lockb
+
+# Supabase (unused)
+supabase/
