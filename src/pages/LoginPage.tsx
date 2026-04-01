@@ -1,15 +1,33 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { Scale, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
+import { login } from "@/lib/api";
+import { useAuth } from "@/contexts/AuthContext";
 
 const LoginPage = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(false);
   const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+  const { user, setAuth } = useAuth();
+
+  useEffect(() => {
+    if (user) navigate("/chat", { replace: true });
+  }, [user, navigate]);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("remembered_email");
+    if (saved) {
+      setEmail(saved);
+      setRememberMe(true);
+    }
+  }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -18,11 +36,21 @@ const LoginPage = () => {
       return;
     }
     setLoading(true);
-    // TODO: integrate with auth
-    setTimeout(() => {
+    try {
+      const res = await login(email, password);
+      if (rememberMe) {
+        localStorage.setItem("remembered_email", email);
+      } else {
+        localStorage.removeItem("remembered_email");
+      }
+      setAuth(res.access_token, res.user);
       toast.success("Амжилттай нэвтэрлээ!");
+      navigate("/chat");
+    } catch (err: any) {
+      toast.error(err.message ?? "Нэвтрэх боломжгүй байна.");
+    } finally {
       setLoading(false);
-    }, 1000);
+    }
   };
 
   return (
@@ -59,6 +87,16 @@ const LoginPage = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
+              </div>
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="remember"
+                  checked={rememberMe}
+                  onCheckedChange={(checked) => setRememberMe(checked === true)}
+                />
+                <label htmlFor="remember" className="text-sm text-muted-foreground cursor-pointer">
+                  Хаяг хадгалах
+                </label>
               </div>
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading ? "Нэвтэрч байна..." : "Нэвтрэх"}

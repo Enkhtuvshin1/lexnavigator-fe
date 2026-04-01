@@ -1,11 +1,13 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { Scale, ArrowRight, User, Briefcase } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
+import { register } from "@/lib/api";
+import { useAuth } from "@/contexts/AuthContext";
 
 type Role = "user" | "lawyer";
 
@@ -16,8 +18,13 @@ const RegisterPage = () => {
   const [fullName, setFullName] = useState("");
   const [specialty, setSpecialty] = useState("");
   const [licenseNumber, setLicenseNumber] = useState("");
-  const [yearsOfExperience, setYearsOfExperience] = useState("");
   const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+  const { user, setAuth } = useAuth();
+
+  useEffect(() => {
+    if (user) navigate("/chat", { replace: true });
+  }, [user, navigate]);
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -25,16 +32,28 @@ const RegisterPage = () => {
       toast.error("Бүх шаардлагатай талбарыг бөглөнө үү.");
       return;
     }
-    if (role === "lawyer" && (!specialty || !licenseNumber || !yearsOfExperience)) {
+    if (role === "lawyer" && (!specialty || !licenseNumber)) {
       toast.error("Хуульчийн мэдээллийг бүрэн бөглөнө үү.");
       return;
     }
     setLoading(true);
-    // TODO: integrate with auth
-    setTimeout(() => {
+    try {
+      const res = await register({
+        email,
+        password,
+        full_name: fullName,
+        role,
+        bar_number: role === "lawyer" ? licenseNumber : null,
+        specialization: role === "lawyer" ? specialty : null,
+      });
+      setAuth(res.access_token, res.user);
       toast.success("Амжилттай бүртгэгдлээ!");
+      navigate("/chat");
+    } catch (err: any) {
+      toast.error(err.message ?? "Бүртгэл амжилтгүй боллоо.");
+    } finally {
       setLoading(false);
-    }, 1000);
+    }
   };
 
   return (
@@ -136,15 +155,6 @@ const RegisterPage = () => {
                       placeholder="ХЗ-0001234"
                       value={licenseNumber}
                       onChange={(e) => setLicenseNumber(e.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-sm text-muted-foreground">Ажилласан жил</label>
-                    <Input
-                      type="number"
-                      placeholder="5"
-                      value={yearsOfExperience}
-                      onChange={(e) => setYearsOfExperience(e.target.value)}
                     />
                   </div>
                 </div>

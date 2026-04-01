@@ -1,48 +1,59 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import type { Session, User } from "@supabase/supabase-js";
+import { getProfile, type UserPublic } from "@/lib/api";
 
 interface AuthContextType {
-  session: Session | null;
-  user: User | null;
+  user: UserPublic | null;
+  token: string | null;
   loading: boolean;
-  signOut: () => Promise<void>;
+  setAuth: (token: string, user: UserPublic) => void;
+  signOut: () => void;
 }
 
 const AuthContext = createContext<AuthContextType>({
-  session: null,
   user: null,
+  token: null,
   loading: true,
-  signOut: async () => {},
+  setAuth: () => {},
+  signOut: () => {},
 });
 
 export const useAuth = () => useContext(AuthContext);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [session, setSession] = useState<Session | null>(null);
+  const [user, setUser] = useState<UserPublic | null>(null);
+  const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
+    const stored = localStorage.getItem("access_token");
+    if (!stored) {
       setLoading(false);
-    });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-    });
-
-    return () => subscription.unsubscribe();
+      return;
+    }
+    setToken(stored);
+    getProfile()
+      .then((u) => setUser(u))
+      .catch(() => {
+        localStorage.removeItem("access_token");
+        setToken(null);
+      })
+      .finally(() => setLoading(false));
   }, []);
 
-  const signOut = async () => {
-    await supabase.auth.signOut();
+  const setAuth = (newToken: string, newUser: UserPublic) => {
+    localStorage.setItem("access_token", newToken);
+    setToken(newToken);
+    setUser(newUser);
+  };
+
+  const signOut = () => {
+    localStorage.removeItem("access_token");
+    setToken(null);
+    setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ session, user: session?.user ?? null, loading, signOut }}>
+    <AuthContext.Provider value={{ user, token, loading, setAuth, signOut }}>
       {children}
     </AuthContext.Provider>
   );

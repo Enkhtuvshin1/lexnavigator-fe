@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
-import { Scale, ArrowRight, Search, Shield, FileText, ExternalLink } from "lucide-react";
+import { Scale, ArrowRight, Search, Shield, FileText, ExternalLink, UserCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import DisclaimerBanner from "@/components/DisclaimerBanner";
+import { useAuth } from "@/contexts/AuthContext";
 
 const features = [
   {
@@ -25,6 +26,8 @@ const features = [
 ];
 
 const LandingPage = () => {
+  const { user, signOut } = useAuth();
+
   return (
     <div className="min-h-screen flex flex-col bg-background">
       {/* Навигаци */}
@@ -38,15 +41,34 @@ const LandingPage = () => {
             <Link to="/dashboard">
               <Button variant="ghost" size="sm">Хууль зүйн портал</Button>
             </Link>
-            <Link to="/login">
-              <Button variant="outline" size="sm">Нэвтрэх</Button>
-            </Link>
-            <Link to="/chat">
-              <Button size="sm">
-                Зөвлөгөө авах
-                <ArrowRight className="ml-1 h-4 w-4" />
-              </Button>
-            </Link>
+            {user ? (
+              <>
+                <Link to="/chat">
+                  <Button size="sm">
+                    Зөвлөгөө авах
+                    <ArrowRight className="ml-1 h-4 w-4" />
+                  </Button>
+                </Link>
+                <Link to="/chat" className="flex items-center gap-2">
+                  <UserCircle className="h-7 w-7 text-primary" />
+                </Link>
+                <Button variant="ghost" size="sm" onClick={signOut}>
+                  Гарах
+                </Button>
+              </>
+            ) : (
+              <>
+                <Link to="/login">
+                  <Button variant="outline" size="sm">Нэвтрэх</Button>
+                </Link>
+                <Link to="/register">
+                  <Button size="sm">
+                    Бүртгүүлэх
+                    <ArrowRight className="ml-1 h-4 w-4" />
+                  </Button>
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </nav>
@@ -69,17 +91,28 @@ const LandingPage = () => {
               Монгол Улсын хуулийн мэргэжилтнүүдэд зориулсан дэвшилтэт AI платформ. Шүүхийн жишиг хайлт, стратеги боловсруулалт, баримт бичгийн шинжилгээг нэг дороос.
             </p>
             <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
-              <Link to="/chat">
-                <Button size="lg" className="h-12 px-8 text-base">
-                  Зөвлөгөө авах
-                  <ArrowRight className="ml-2 h-5 w-5" />
-                </Button>
-              </Link>
-              <Link to="/register">
-                <Button variant="outline" size="lg" className="h-12 px-8 text-base">
-                  Бүртгүүлэх
-                </Button>
-              </Link>
+              {user ? (
+                <Link to="/chat">
+                  <Button size="lg" className="h-12 px-8 text-base">
+                    Зөвлөгөө авах
+                    <ArrowRight className="ml-2 h-5 w-5" />
+                  </Button>
+                </Link>
+              ) : (
+                <>
+                  <Link to="/register">
+                    <Button size="lg" className="h-12 px-8 text-base">
+                      Бүртгүүлэх
+                      <ArrowRight className="ml-2 h-5 w-5" />
+                    </Button>
+                  </Link>
+                  <Link to="/login">
+                    <Button variant="outline" size="lg" className="h-12 px-8 text-base">
+                      Нэвтрэх
+                    </Button>
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         </div>

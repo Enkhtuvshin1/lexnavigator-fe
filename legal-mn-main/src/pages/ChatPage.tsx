@@ -1,97 +1,123 @@
-import { useState } from "react";
-import { Scale, Send, Plus, MessageSquare, BookOpen, ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Scale, Send, Plus, MessageSquare, BookOpen, ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import DisclaimerBanner from "@/components/DisclaimerBanner";
 import ReferencePanel from "@/components/ReferencePanel";
-
-interface Message {
-  id: string;
-  role: "user" | "assistant";
-  content: string;
-  timestamp: Date;
-}
-
-interface CaseHistory {
-  id: string;
-  title: string;
-  date: string;
-}
-
-const sampleCases: CaseHistory[] = [
-  { id: "1", title: "Үл хөдлөх хөрөнгийн маргаан – Улаанбаатар", date: "2026-03-15" },
-  { id: "2", title: "Хөдөлмөрийн гэрээ цуцлалт", date: "2026-03-14" },
-  { id: "3", title: "Гэрээний зөрчлийн дүн шинжилгээ", date: "2026-03-12" },
-];
-
-const sampleReferences = [
-  {
-    id: "1",
-    code: "Эрүүгийн хууль",
-    article: "17.1 зүйл",
-    title: "Эд хөрөнгөд учруулсан хохирлын хариуцлага",
-    excerpt: "Бусдын эд хөрөнгийг санаатайгаар устгасан, эвдсэн этгээдэд торгууль, олон нийтэд тустай ажил хийлгэх, эсхүл хоёр жил хүртэл хугацаагаар хорих ял шийтгэнэ.",
-  },
-  {
-    id: "2",
-    code: "Иргэний хууль",
-    article: "228 зүйл",
-    title: "Хохирлоос үүсэх үүрэг",
-    excerpt: "Бусдын биед болон эд хөрөнгөд хууль бусаар хохирол учруулсан этгээд тухайн хохирлыг бүрэн нөхөн төлнө.",
-  },
-  {
-    id: "3",
-    code: "Иргэний хууль",
-    article: "232 зүйл",
-    title: "Сэтгэл санааны хохирлын нөхөн төлбөр",
-    excerpt: "Хувь хүний эд хөрөнгийн бус эрх нь зөрчигдсөн иргэн эд хөрөнгийн хохирлоос гадна сэтгэл санааны хохирлын нөхөн төлбөр нэхэмжлэх эрхтэй.",
-  },
-];
+import {
+  getChatHistory,
+  createCase,
+  getCaseMessages,
+  sendMessage,
+  type CasePublic,
+  type MessagePublic,
+} from "@/lib/api";
+import { toast } from "sonner";
 
 const ChatPage = () => {
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: "welcome",
-      role: "assistant",
-      content: "Хуулийн Оюун AI-д тавтай морил. Би Монгол Улсын хууль тогтоомжийн дагуу эрх зүйн хэргийг шинжлэхэд тань туслахад бэлэн байна. Эрх зүйн нөхцөл байдлаа тайлбарлана уу, би холбогдох дүн шинжилгээ болон хуулийн заалтуудыг өгөх болно.\n\nТа дараах асуудлуудаар асууж болно:\n- Эрүүгийн эрх зүйн асуудлууд\n- Иргэний маргаанууд\n- Гэрээний асуудлууд\n- Үл хөдлөх хөрөнгийн эрх зүй\n- Хөдөлмөрийн эрх зүй",
-      timestamp: new Date(),
-    },
-  ]);
+  const [cases, setCases] = useState<CasePublic[]>([]);
+  const [activeCase, setActiveCase] = useState<string | null>(null);
+  const [messages, setMessages] = useState<MessagePublic[]>([]);
   const [input, setInput] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [refPanelOpen, setRefPanelOpen] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
-  const [activeCase, setActiveCase] = useState<string>("1");
 
-  const handleSend = () => {
+  // Load case history on mount
+  useEffect(() => {
+    getChatHistory()
+      .then((data) => {
+        setCases(data);
+        if (data.length > 0) {
+          setActiveCase(data[0].id);
+        }
+      })
+      .catch(() => toast.error("Түүх ачаалахад алдаа гарлаа."));
+  }, []);
+
+  // Load messages when active case changes
+  useEffect(() => {
+    if (!activeCase) {
+      setMessages([]);
+      return;
+    }
+    getCaseMessages(activeCase)
+      .then(setMessages)
+      .catch(() => toast.error("Мессеж ачаалахад алдаа гарлаа."));
+  }, [activeCase]);
+
+  const handleNewCase = async () => {
+    try {
+      const newCase = await createCase();
+      setCases((prev) => [newCase, ...prev]);
+      setActiveCase(newCase.id);
+      setMessages([]);
+    } catch {
+      toast.error("Шинэ хэрэг үүсгэхэд алдаа гарлаа.");
+    }
+  };
+
+  const handleSend = async () => {
     if (!input.trim()) return;
 
-    const userMsg: Message = {
-      id: Date.now().toString(),
+    // Create a case automatically if none exists
+    let caseId = activeCase;
+    if (!caseId) {
+      try {
+        const newCase = await createCase(input.slice(0, 50));
+        setCases((prev) => [newCase, ...prev]);
+        caseId = newCase.id;
+        setActiveCase(caseId);
+      } catch {
+        toast.error("Хэрэг үүсгэхэд алдаа гарлаа.");
+        return;
+      }
+    }
+
+    // Optimistically show user message
+    const tempUserMsg: MessagePublic = {
+      id: `temp-${Date.now()}`,
+      case_id: caseId,
       role: "user",
       content: input,
-      timestamp: new Date(),
+      law_references: [],
+      created_at: new Date().toISOString(),
     };
-
-    setMessages((prev) => [...prev, userMsg]);
+    setMessages((prev) => [...prev, tempUserMsg]);
     setInput("");
     setIsLoading(true);
 
-    setTimeout(() => {
-      const aiMsg: Message = {
-        id: (Date.now() + 1).toString(),
-        role: "assistant",
-        content: `Таны тайлбарт үндэслэн, энэ нь Монгол Улсын Иргэний хуулийн 228-232 зүйлийн хохирлоос үүсэх үүргийн заалтуудтай холбоотой байна.\n\n**Гол дүн шинжилгээ:**\n\n1. **Хамаарах хууль:** Монгол Улсын Иргэний хууль нь эд хөрөнгө болон гэрээний үүрэгтэй холбоотой иргэний маргааныг зохицуулдаг.\n\n2. **Холбогдох зүйл заалтууд:** 228 зүйл (Хохирлоос үүсэх үүрэг) ба 232 зүйл (Сэтгэл санааны хохирлын нөхөн төлбөр) нь хамгийн их хамааралтай.\n\n3. **Зөвлөмж:** Хохирлын бүх нотлох баримтыг баримтжуулж, албан ёсны ажиллагааны хувьд зөвшөөрөл бүхий өмгөөлөгчтэй зөвлөлдөнө үү.\n\nБаруун талын самбарт холбогдох хуулийн заалтуудыг ачааллаа.`,
-        timestamp: new Date(),
-      };
-      setMessages((prev) => [...prev, aiMsg]);
+    try {
+      const aiMsg = await sendMessage(caseId, input);
+      // Replace temp message and add AI response
+      setMessages((prev) => {
+        const withoutTemp = prev.filter((m) => m.id !== tempUserMsg.id);
+        // Add the real user message (it's stored server-side, returned via aiMsg's case)
+        return [...withoutTemp, tempUserMsg, aiMsg];
+      });
+    } catch (err: any) {
+      toast.error(err.message ?? "Мессеж илгээхэд алдаа гарлаа.");
+    } finally {
       setIsLoading(false);
-    }, 1500);
+    }
   };
+
+  // Collect law references from the latest assistant message
+  const latestRefs = [...messages]
+    .reverse()
+    .find((m) => m.role === "assistant" && m.law_references.length > 0)?.law_references ?? [];
+
+  const sampleReferences = latestRefs.map((ref) => ({
+    id: String(ref.id),
+    code: "",
+    article: `${ref.number} зүйл`,
+    title: ref.title,
+    excerpt: "",
+  }));
 
   return (
     <div className="flex h-screen flex-col bg-background">
-      {/* Дээд хэсэг */}
+      {/* Header */}
       <header className="flex h-14 items-center justify-between border-b bg-card px-4">
         <div className="flex items-center gap-3">
           <Button
@@ -124,17 +150,17 @@ const ChatPage = () => {
       </header>
 
       <div className="flex flex-1 overflow-hidden">
-        {/* Хажуу самбар – Түүх */}
+        {/* Sidebar */}
         {sidebarOpen && (
           <aside className="flex w-64 flex-col border-r bg-card">
             <div className="flex items-center justify-between border-b px-4 py-3">
               <span className="text-sm font-medium text-foreground">Түүх</span>
-              <Button variant="ghost" size="icon" className="h-7 w-7" title="Шинэ яриа эхлүүлэх">
+              <Button variant="ghost" size="icon" className="h-7 w-7" title="Шинэ яриа эхлүүлэх" onClick={handleNewCase}>
                 <Plus className="h-4 w-4" />
               </Button>
             </div>
             <div className="flex-1 overflow-y-auto p-2">
-              {sampleCases.map((c) => (
+              {cases.map((c) => (
                 <button
                   key={c.id}
                   onClick={() => setActiveCase(c.id)}
@@ -146,8 +172,10 @@ const ChatPage = () => {
                 >
                   <MessageSquare className="mt-0.5 h-4 w-4 shrink-0" />
                   <div className="min-w-0">
-                    <div className="truncate font-medium">{c.title}</div>
-                    <div className="text-xs text-muted-foreground">{c.date}</div>
+                    <div className="truncate font-medium">{c.title ?? "Шинэ хэрэг"}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {new Date(c.created_at).toLocaleDateString()}
+                    </div>
                   </div>
                 </button>
               ))}
@@ -155,10 +183,19 @@ const ChatPage = () => {
           </aside>
         )}
 
-        {/* Чат хэсэг */}
+        {/* Chat area */}
         <main className="flex flex-1 flex-col">
           <div className="flex-1 overflow-y-auto px-4 py-6">
             <div className="mx-auto max-w-3xl space-y-6">
+              {messages.length === 0 && !isLoading && (
+                <div className="flex justify-start">
+                  <div className="max-w-[85%] rounded-md border bg-card px-4 py-3 text-sm leading-relaxed text-card-foreground">
+                    <div className="whitespace-pre-wrap">
+                      Хуулийн Оюун AI-д тавтай морил. Би Монгол Улсын хууль тогтоомжийн дагуу эрх зүйн хэргийг шинжлэхэд тань туслахад бэлэн байна. Эрх зүйн нөхцөл байдлаа тайлбарлана уу.
+                    </div>
+                  </div>
+                </div>
+              )}
               {messages.map((msg) => (
                 <div
                   key={msg.id}
@@ -188,7 +225,7 @@ const ChatPage = () => {
             </div>
           </div>
 
-          {/* Оролт */}
+          {/* Input */}
           <div className="border-t bg-card px-4 py-4">
             <div className="mx-auto flex max-w-3xl items-end gap-3">
               <div className="flex-1">
@@ -213,8 +250,8 @@ const ChatPage = () => {
           </div>
         </main>
 
-        {/* Хуулийн заалтын самбар */}
-        {refPanelOpen && (
+        {/* Reference panel */}
+        {refPanelOpen && sampleReferences.length > 0 && (
           <ReferencePanel references={sampleReferences} onClose={() => setRefPanelOpen(false)} />
         )}
       </div>
