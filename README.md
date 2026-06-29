@@ -1,73 +1,101 @@
-# Welcome to your Lovable project
+# LegalIdea — Frontend
 
-## Project info
+A modern web application that helps users explore Mongolian legal information, consult on legal matters through a conversational interface, and navigate legal references — built for both general users and legal professionals.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+## Overview
 
-## How can I edit this code?
+LegalIdea FE is a React + TypeScript single-page application. It connects to the [LegalIdea backend API](../legalidea-BE) to provide authentication, case-based chat sessions, law article browsing, and user profile management.
 
-There are several ways of editing your application.
+## Tech Stack
 
-**Use Lovable**
+| Layer | Technology |
+|---|---|
+| Framework | React 18 + TypeScript |
+| Build tool | Vite |
+| Styling | Tailwind CSS |
+| UI components | shadcn/ui (Radix UI primitives) |
+| Routing | React Router v6 |
+| Forms | React Hook Form + Zod |
+| Server state | TanStack Query v5 |
+| Notifications | Sonner |
+| Testing | Vitest + Testing Library, Playwright (e2e) |
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+## Features
 
-Changes made via Lovable will be committed automatically to this repo.
+- **Authentication** — Sign up and sign in with JWT-based session management
+- **Role-based access** — Separate flows for general users and lawyers (bar number, specialization, law firm)
+- **Case chat** — Create and continue legal consultation sessions with AI-assisted responses
+- **Law browser** — Browse law categories and read full article content
+- **Law search** — Full-text search across Mongolian legal articles
+- **Reference panel** — View cited law references alongside AI responses
+- **Protected routes** — All sensitive views require an active session
+- **Disclaimer banner** — Visible legal disclaimer on all AI-generated content
 
-**Use your preferred IDE**
+## Getting Started
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+### Prerequisites
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+- Node.js 18 or higher
+- The [LegalIdea backend](../legalidea-BE) running locally on port `8000`
 
-Follow these steps:
+### Installation
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+```bash
+# 1. Clone the repository
+git clone https://github.com/YOUR_USERNAME/legalidea-FE.git
+cd legalidea-FE
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+# 2. Install dependencies
+npm install
 
-# Step 3: Install the necessary dependencies.
-npm i
+# 3. Set up environment variables
+cp .env.example .env
+```
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
+Open `.env` and set the backend URL:
+
+```env
+VITE_API_URL=http://localhost:8000
+```
+
+### Running Locally
+
+```bash
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+The app will be available at `http://localhost:5173`.
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## Environment Variables
 
-**Use GitHub Codespaces**
+| Variable | Description | Default |
+|---|---|---|
+| `VITE_API_URL` | Base URL of the LegalIdea backend API | `http://localhost:8000` |
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+## Available Scripts
 
-## What technologies are used for this project?
+| Command | Description |
+|---|---|
+| `npm run dev` | Start the development server |
+| `npm run build` | Build for production |
+| `npm run preview` | Preview the production build locally |
+| `npm run lint` | Run ESLint |
+| `npm test` | Run unit tests with Vitest |
+| `npm run test:watch` | Run tests in watch mode |
 
-This project is built with:
+## Project Structure
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+```
+src/
+├── components/        # Shared and UI components
+│   └── ui/            # shadcn/ui component library
+├── contexts/          # React context providers (auth)
+├── hooks/             # Custom React hooks
+├── lib/               # API client and utilities
+├── pages/             # Route-level page components
+└── main.tsx           # Application entry point
+```
 
-## How can I deploy this project?
+## License
 
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+This project was built as a diploma project. All rights reserved.
